@@ -443,6 +443,55 @@
                 showError('Speech recognition is not supported in this browser. Please use Chrome or Safari.');
             }
         }
+        
+        
+        // Load previous transactions from localStorage
+document.addEventListener('DOMContentLoaded', function() {
+    const saved = localStorage.getItem('transactions');
+    if (saved) {
+        transactions = JSON.parse(saved);
+        updateStats();
+        updateHistory();
+        showSuccess('✅ Loaded saved transactions from previous session.');
+    }
+
+    initSpeechRecognition();
+    updateStats();
+    updateHistory();
+
+    document.getElementById('recordButton').addEventListener('click', toggleRecording);
+});
+
+// Save to localStorage whenever a transaction is saved
+function saveTransaction() {
+    if (!currentParsedData || !currentParsedData.amount || !currentParsedData.phone) {
+        showError('Cannot save: missing required information');
+        return;
+    }
+
+    const transaction = {
+        id: Date.now(),
+        amount: currentParsedData.amount,
+        customerPhone: currentParsedData.phone,
+        customerName: currentParsedData.name,
+        transactionType: currentParsedData.type,
+        dueDate: currentParsedData.dueDate,
+        notes: `Voice recorded: "${currentParsedData.originalText}"`,
+        timestamp: new Date().toISOString(),
+        date: new Date().toLocaleDateString('fr-FR')
+    };
+
+    transactions.push(transaction);
+
+    // Save to localStorage
+    localStorage.setItem('transactions', JSON.stringify(transactions));
+
+    showSuccess('🎉 Transaction saved successfully!');
+    resetRecordingUI();
+    updateStats();
+    updateHistory();
+}
+
 
         // Start/stop recording
         function toggleRecording() {
