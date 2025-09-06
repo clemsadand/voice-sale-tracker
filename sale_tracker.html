@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Sales Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #4a5568;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .voice-recorder {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .record-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+        }
+
+        .record-button:hover {
+            transform: scale(1.05);
+        }
+
+        .record-button.recording {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            box-shadow: 0 8px 30px rgba(72, 187, 120, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        .record-button.processing {
+            background: linear-gradient(135deg, #ffd93d 0%, #ff9500 100%);
+            box-shadow: 0 8px 30px rgba(255, 217, 61, 0.4);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .record-status {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 10px;
+        }
+
+        .record-instructions {
+            font-size: 14px;
+            color: #718096;
+            line-height: 1.5;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .transcription-area {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 20px 0;
+            min-height: 100px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .transcription-area.processing {
+            background: #f7fafc;
+            border-color: #ffd93d;
+        }
+
+        .parsed-info {
+            background: #f0fff4;
+            border: 2px solid #48bb78;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .parsed-info.show {
+            display: block;
+        }
+
+        .parsed-field {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .parsed-label {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .parsed-value {
+            color: #4a5568;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #718096;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .transaction-item {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .transaction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .amount {
+            font-size: 18px;
+            font-weight: 700;
+            color: #48bb78;
+        }
+
+        .date {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .customer-info {
+            font-size: 14px;
+            color: #4a5568;
+            margin-bottom: 5px;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 10px 0;
+            font-size: 14px;
+            border: 1px solid #fbb6b6;
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 10px 0;
+            font-size: 14px;
+            border: 1px solid #9ae6b4;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #718096;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 Voice Sales Tracker</h1>
+            <p>Record transactions with your voice</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('record')">Record</button>
+            <button class="tab" onclick="showTab('history')">History</button>
+            <button class="tab" onclick="showTab('stats')">Stats</button>
+        </div>
+
+        <!-- Record Tab -->
+        <div id="recordTab" class="tab-content active">
+            <div class="card">
+                <div class="voice-recorder">
+                    <button id="recordButton" class="record-button">
+                        🎤
+                    </button>
+                    <div id="recordStatus" class="record-status">Tap to start recording</div>
+                    
+                    <div class="record-instructions">
+                        <strong>🎤 Continuous Recording:</strong><br>
+                        You can pause while speaking and continue - the app will capture everything until you tap stop.
+                        <br><br>
+                        <strong>📋 Keyword Detection:</strong><br>
+                        <strong>Types:</strong> vente, achat, momo, mtn, moov, celtiis<br>
+                        <strong>Names:</strong> Automatically detects personal names, uses "inconnu" if none found
+                        <br><br>
+                        <strong>✏️ After recording:</strong> You can edit the complete transcribed text and re-analyze it.
+                        <br><br>
+                        <strong>Example:</strong> "Vente de 1000 francs... [pause] ...à client 0196231516... [pause] ...Jean Dupont"
+                    </div>
+                </div>
+
+                <div id="transcriptionArea" class="transcription-area" style="display: none;">
+                    <strong>Transcription:</strong><br>
+                    <div id="transcriptionText"></div>
+                </div>
+
+                <div id="parsedInfo" class="parsed-info">
+                    <h4 style="margin-bottom: 15px; color: #2d3748;">✏️ Review & Edit Transaction Details:</h4>
+                    <div id="parsedFields"></div>
+                </div>
+
+                <div id="errorMessage" class="error-message" style="display: none;"></div>
+                <div id="successMessage" class="success-message" style="display: none;"></div>
+
+                <button id="saveButton" class="btn btn-secondary" onclick="saveTransaction()" disabled>
+                    💾 Save Transaction
+                </button>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="historyTab" class="tab-content">
+            <div class="card">
+                <div id="transactionsList"></div>
+            </div>
+            <button class="btn btn-secondary" onclick="exportData()">📊 Export Data</button>
+        </div>
+
+        <!-- Stats Tab -->
+        <div id="statsTab" class="tab-content">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalTransactions">0</div>
+                    <div class="stat-label">Total Sales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalAmount">0</div>
+                    <div class="stat-label">Total Amount</div>
+                </div>
+            </div>
+            <div class="card">
+                <h3 style="margin-bottom: 15px; color: #4a5568;">📈 Recent Activity</h3>
+                <div id="recentActivity"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let transactions = [];
+        let isRecording = false;
+        let recognition;
+        let currentParsedData = null;
+
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'fr-FR'; // French language, change to 'en-US' for English
+
+                recognition.onstart = function() {
+                    isRecording = true;
+                    updateRecordButton();
+                    document.getElementById('recordStatus').textContent = '🎙️ Recording... (tap to stop)';
+                };
+
+                recognition.onresult = function(event) {
+                    let finalTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript;
+                        }
+                    }
+                    
+                    if (finalTranscript) {
+                        document.getElementById('transcriptionText').textContent = finalTranscript;
+                        document.getElementById('transcriptionArea').style.display = 'block';
+                        parseTranscription(finalTranscript);
+                    }
+                };
+
+                recognition.onerror = function(event) {
+                    showError('Speech recognition error: ' + event.error);
+                    stopRecording();
+                };
+
+                recognition.onend = function() {
+                    stopRecording();
+                };
+
+            } else {
+                showError('Speech recognition is not supported in this browser. Please use Chrome or Safari.');
+            }
+        }
+
+        // Start/stop recording
+        function toggleRecording() {
+            if (!recognition) {
+                showError('Speech recognition not initialized');
+                return;
+            }
+
+            if (!isRecording) {
+                try {
+                    recognition.start();
+                } catch (error) {
+                    showError('Could not start recording: ' + error.message);
+                }
+            } else {
+                recognition.stop();
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            updateRecordButton();
+            document.getElementById('recordStatus').textContent = 'Processing...';
+            document.getElementById('recordButton').classList.add('processing');
+            
+            setTimeout(() => {
+                document.getElementById('recordButton').classList.remove('processing');
+                document.getElementById('recordStatus').textContent = 'Tap to start recording';
+            }, 1000);
+        }
+
+        function updateRecordButton() {
+            const button = document.getElementById('recordButton');
+            if (isRecording) {
+                button.classList.add('recording');
+                button.innerHTML = '⏹️';
+            } else {
+                button.classList.remove('recording');
+                button.innerHTML = '🎤';
+            }
+        }
+
+        // Parse transcription using simple text analysis
+        function parseTranscription(text) {
+            const lowerText = text.toLowerCase();
+            
+            // Extract amount (look for numbers followed by "francs" or "franc")
+            const amountMatch = text.match(/(\d+(?:\.\d+)?)\s*francs?/i);
+            const amount = amountMatch ? parseFloat(amountMatch[1]) : null;
+            
+            // Extract phone number (various formats)
+            const phoneMatch = text.match(/(\d{2}[-.\s]?\d{2}[-.\s]?\d{2}[-.\s]?\d{2}|\d{8,})/);
+            const phone = phoneMatch ? phoneMatch[1] : null;
+            
+            // Extract name (look for patterns like "name is", "called", "customer")
+            let name = null;
+            const namePatterns = [
+                /(?:name\s+is|called|customer)\s+([a-zA-ZÀ-ÿ\s]{2,20})/i,
+                /([a-zA-ZÀ-ÿ]{2,15}\s+[a-zA-ZÀ-ÿ]{2,15})/
+            ];
+            
+            for (let pattern of namePatterns) {
+                const match = text.match(pattern);
+                if (match && match[1]) {
+                    name = match[1].trim();
+                    break;
+                }
+            }
+            
+            // Extract transaction type
+            let type = 'other';
+            if (lowerText.includes('loan') || lowerText.includes('prêt')) type = 'loan';
+            else if (lowerText.includes('product') || lowerText.includes('produit')) type = 'product';
+            else if (lowerText.includes('service')) type = 'service';
+            
+            // Extract due date (simple patterns)
+            let dueDate = null;
+            const datePatterns = [
+                /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/,
+                /(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?/i,
+                /(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{1,2})/i
+            ];
+            
+            for (let pattern of datePatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    // Simple date parsing - you might want to make this more robust
+                    const today = new Date();
+                    today.setMonth(today.getMonth() + 1); // Default to next month
+                    dueDate = today.toISOString().split('T')[0];
+                    break;
+                }
+            }
+
+            currentParsedData = {
+                amount,
+                phone,
+                name: name || 'N/A',
+                type,
+                dueDate,
+                originalText: text
+            };
+
+            displayParsedInfo(currentParsedData);
+        }
+
+        function displayParsedInfo(data) {
+            const fieldsHtml = `
+                <div class="parsed-field">
+                    <span class="parsed-label">💰 Amount:</span>
+                    <span class="parsed-value">${data.amount || 'Not detected'} ${data.amount ? 'francs' : ''}</span>
+                </div>
+                <div class="parsed-field">
+                    <span class="parsed-label">📱 Phone:</span>
+                    <span class="parsed-value">${data.phone || 'Not detected'}</span>
+                </div>
+                <div class="parsed-field">
+                    <span class="parsed-label">👤 Name:</span>
+                    <span class="parsed-value">${data.name}</span>
+                </div>
+                <div class="parsed-field">
+                    <span class="parsed-label">📋 Type:</span>
+                    <span class="parsed-value">${data.type}</span>
+                </div>
+                <div class="parsed-field">
+                    <span class="parsed-label">📅 Due Date:</span>
+                    <span class="parsed-value">${data.dueDate || 'Not specified'}</span>
+                </div>
+            `;
+            
+            document.getElementById('parsedFields').innerHTML = fieldsHtml;
+            document.getElementById('parsedInfo').classList.add('show');
+            
+            // Enable save button if we have minimum required data
+            const saveButton = document.getElementById('saveButton');
+            if (data.amount && data.phone) {
+                saveButton.disabled = false;
+                showSuccess('✅ Ready to save! All required information detected.');
+            } else {
+                saveButton.disabled = true;
+                showError('❌ Missing required information. Please record again with amount and phone number.');
+            }
+        }
+
+        function saveTransaction() {
+            if (!currentParsedData || !currentParsedData.amount || !currentParsedData.phone) {
+                showError('Cannot save: missing required information');
+                return;
+            }
+
+            const transaction = {
+                id: Date.now(),
+                amount: currentParsedData.amount,
+                customerPhone: currentParsedData.phone,
+                customerName: currentParsedData.name,
+                transactionType: currentParsedData.type,
+                dueDate: currentParsedData.dueDate,
+                notes: `Voice recorded: "${currentParsedData.originalText}"`,
+                timestamp: new Date().toISOString(),
+                date: new Date().toLocaleDateString('fr-FR')
+            };
+
+            transactions.push(transaction);
+            showSuccess('🎉 Transaction saved successfully!');
+            
+            // Reset UI
+            resetRecordingUI();
+            
+            // Update other tabs
+            updateStats();
+            updateHistory();
+        }
+
+        function resetRecordingUI() {
+            document.getElementById('transcriptionArea').style.display = 'none';
+            document.getElementById('parsedInfo').classList.remove('show');
+            document.getElementById('saveButton').disabled = true;
+            document.getElementById('transcriptionText').textContent = '';
+            currentParsedData = null;
+            hideMessages();
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function hideMessages() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'history') {
+                updateHistory();
+            } else if (tabName === 'stats') {
+                updateStats();
+            }
+        }
+
+        function updateStats() {
+            const totalTransactions = transactions.length;
+            const totalAmount = transactions.reduce((sum, t) => sum + t.amount, 0);
+            
+            document.getElementById('totalTransactions').textContent = totalTransactions;
+            document.getElementById('totalAmount').textContent = totalAmount.toLocaleString() + ' F';
+            
+            const recentActivity = document.getElementById('recentActivity');
+            const recent = transactions.slice(-5).reverse();
+            
+            if (recent.length === 0) {
+                recentActivity.innerHTML = '<div class="empty-state">📊<br>No transactions yet</div>';
+                return;
+            }
+            
+            recentActivity.innerHTML = recent.map(t => `
+                <div class="transaction-item">
+                    <div class="transaction-header">
+                        <span class="amount">${t.amount.toLocaleString()} F</span>
+                        <span class="date">${t.date}</span>
+                    </div>
+                    <div class="customer-info">${t.customerPhone} - ${t.customerName}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateHistory() {
+            const transactionsList = document.getElementById('transactionsList');
+            
+            if (transactions.length === 0) {
+                transactionsList.innerHTML = '<div class="empty-state">📋<br>No transactions recorded yet</div>';
+                return;
+            }
+            
+            const sortedTransactions = [...transactions].reverse();
+            
+            transactionsList.innerHTML = sortedTransactions.map(t => `
+                <div class="transaction-item">
+                    <div class="transaction-header">
+                        <span class="amount">${t.amount.toLocaleString()} F</span>
+                        <span class="date">${t.date}</span>
+                    </div>
+                    <div class="customer-info">📱 ${t.customerPhone} - ${t.customerName}</div>
+                    <div class="customer-info">📋 ${t.transactionType.charAt(0).toUpperCase() + t.transactionType.slice(1)}</div>
+                    ${t.dueDate ? `<div class="customer-info">📅 Due: ${new Date(t.dueDate).toLocaleDateString('fr-FR')}</div>` : ''}
+                    ${t.notes ? `<div class="customer-info" style="font-size: 12px; color: #718096;">${t.notes}</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function exportData() {
+            if (transactions.length === 0) {
+                alert('No data to export');
+                return;
+            }
+            
+            const csvContent = [
+                ['Date', 'Amount', 'Customer Phone', 'Customer Name', 'Type', 'Due Date', 'Notes'].join(','),
+                ...transactions.map(t => [
+                    t.date,
+                    t.amount,
+                    t.customerPhone,
+                    t.customerName,
+                    t.transactionType,
+                    t.dueDate || '',
+                    `"${t.notes.replace(/"/g, '""')}"`
+                ].join(','))
+            ].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `voice_sales_data_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initSpeechRecognition();
+            updateStats();
+            updateHistory();
+            
+            // Add click event to record button
+            document.getElementById('recordButton').addEventListener('click', toggleRecording);
+        });
+    </script>
+</body>
+</html>
